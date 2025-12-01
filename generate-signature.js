@@ -41,3 +41,4 @@ console.log('Signature:', signature);
 console.log('\nFull URL:');
 console.log(`/timer?${paramsString}&sig=${signature}`);
 
+

@@ -69,15 +69,15 @@ GET /timer
 
 ### Parametry URL
 
-| Parametr | Wymagany | Domyślna wartość | Opis |
-|----------|----------|------------------|------|
-| `end` | ✅ Tak | - | Data docelowa w formacie ISO 8601 (np. `2025-12-31T23:59:59Z`) |
-| `bg` | ❌ Nie | `ffffff` | Kolor tła w formacie hex bez `#` |
-| `color` | ❌ Nie | `000000` | Kolor tekstu w formacie hex bez `#` |
-| `labelColor` | ❌ Nie | `666666` | Kolor etykiet w formacie hex bez `#` |
-| `scale` | ❌ Nie | `1.0` | Skala obrazu (zakres: 0.1 - 5.0) |
-| `transparent` | ❌ Nie | `false` | Przezroczyste tło (`true` lub `1`) |
-| `sig` | ⚠️ Warunkowo | - | Podpis HMAC-SHA256 (wymagany jeśli `SECRET_KEY` jest ustawiony) |
+| Parametr      | Wymagany     | Domyślna wartość | Opis                                                            |
+| ------------- | ------------ | ---------------- | --------------------------------------------------------------- |
+| `end`         | ✅ Tak       | -                | Data docelowa w formacie ISO 8601 (np. `2025-12-31T23:59:59Z`)  |
+| `bg`          | ❌ Nie       | `ffffff`         | Kolor tła w formacie hex bez `#`                                |
+| `color`       | ❌ Nie       | `000000`         | Kolor tekstu w formacie hex bez `#`                             |
+| `labelColor`  | ❌ Nie       | `666666`         | Kolor etykiet w formacie hex bez `#`                            |
+| `scale`       | ❌ Nie       | `1.0`            | Skala obrazu (zakres: 0.1 - 5.0)                                |
+| `transparent` | ❌ Nie       | `false`          | Przezroczyste tło (`true` lub `1`)                              |
+| `sig`         | ⚠️ Warunkowo | -                | Podpis HMAC-SHA256 (wymagany jeśli `SECRET_KEY` jest ustawiony) |
 
 ### Przykłady użycia
 
@@ -138,6 +138,7 @@ SECRET_KEY=test-key node generate-signature.js "end=2025-12-31T23:59:59Z&bg=ffff
 ```
 
 Skrypt wygeneruje:
+
 - Posortowane parametry
 - Podpis HMAC-SHA256
 - Pełny URL z parametrem `sig`
@@ -150,15 +151,12 @@ Skrypt wygeneruje:
 import crypto from 'crypto';
 
 function generateSignature(params: Record<string, string>, secretKey: string): string {
-  const sorted = Object.entries(params)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${value}`)
-    .join('&');
-  
-  return crypto
-    .createHmac('sha256', secretKey)
-    .update(sorted)
-    .digest('hex');
+	const sorted = Object.entries(params)
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([key, value]) => `${key}=${value}`)
+		.join('&');
+
+	return crypto.createHmac('sha256', secretKey).update(sorted).digest('hex');
 }
 ```
 
@@ -172,7 +170,7 @@ from urllib.parse import urlencode
 def generate_signature(params: dict, secret_key: str) -> str:
     sorted_params = sorted(params.items())
     query_string = '&'.join(f'{k}={v}' for k, v in sorted_params)
-    
+
     return hmac.new(
         secret_key.encode(),
         query_string.encode(),
@@ -199,13 +197,13 @@ func generateSignature(params map[string]string, secretKey string) string {
         keys = append(keys, k)
     }
     sort.Strings(keys)
-    
+
     var parts []string
     for _, k := range keys {
         parts = append(parts, k+"="+params[k])
     }
     queryString := strings.Join(parts, "&")
-    
+
     mac := hmac.New(sha256.New, []byte(secretKey))
     mac.Write([]byte(queryString))
     return hex.EncodeToString(mac.Sum(nil))
@@ -285,17 +283,18 @@ curl "http://localhost:8787/timer?end=2025-12-31T23:59:59Z&bg=000000&color=fffff
 W pliku `src/index.ts`:
 
 ```typescript
-const IMAGE_WIDTH = 500;        // Domyślna szerokość obrazu
-const IMAGE_HEIGHT = 120;       // Domyślna wysokość obrazu
+const IMAGE_WIDTH = 500; // Domyślna szerokość obrazu
+const IMAGE_HEIGHT = 120; // Domyślna wysokość obrazu
 const FRAMES_TO_GENERATE = 120; // Liczba klatek (sekund) do wygenerowania
-const CACHE_TTL = 60;           // Czas życia cache w sekundach
+const CACHE_TTL = 60; // Czas życia cache w sekundach
 ```
 
 ### Etykiety czasowe
 
 Domyślnie używane są polskie etykiety:
+
 - `DNI` - Dni
-- `GODZINY` - Godziny  
+- `GODZINY` - Godziny
 - `MINUTY` - Minuty
 - `SEKUNDY` - Sekundy
 
@@ -306,12 +305,14 @@ Możesz je zmienić w funkcji `createMarkup()` w pliku `src/index.ts` (linia ~37
 ### Format daty
 
 Data docelowa musi być w formacie ISO 8601:
+
 - `2025-12-31T23:59:59Z` (UTC)
 - `2025-12-31T23:59:59+01:00` (z offsetem czasowym)
 
 ### Format kolorów
 
 Kolory są podawane jako wartości hex **bez** znaku `#`:
+
 - `ffffff` - biały
 - `000000` - czarny
 - `ff0000` - czerwony
@@ -321,6 +322,7 @@ Kolory są podawane jako wartości hex **bez** znaku `#`:
 ### Format skali
 
 Skala jest liczbą zmiennoprzecinkową:
+
 - `0.5` - obraz 2x mniejszy (250x60px)
 - `1.0` - domyślny rozmiar (500x120px)
 - `2.0` - obraz 2x większy (1000x240px)
@@ -335,7 +337,8 @@ Skala jest liczbą zmiennoprzecinkową:
 
 ### Problem: Błąd "Invalid signature"
 
-**Rozwiązanie**: 
+**Rozwiązanie**:
+
 1. Upewnij się, że używasz tego samego `SECRET_KEY` do generowania podpisu
 2. Sprawdź czy wszystkie parametry są uwzględnione w podpisie (oprócz `sig`)
 3. Upewnij się, że parametry są w tej samej kolejności (skrypt automatycznie je sortuje)
@@ -346,7 +349,8 @@ Skala jest liczbą zmiennoprzecinkową:
 
 ### Problem: Słaba jakość czcionki
 
-**Rozwiązanie**: 
+**Rozwiązanie**:
+
 - Zwiększ `dpi` w opcjach Resvg (domyślnie 144)
 - Zwiększ `scale` w URL (np. `scale=2.0`)
 
@@ -367,29 +371,34 @@ Generuje animowany GIF z odliczaniem czasu wstecz.
 #### Parametry zapytania
 
 ##### `end` (wymagany)
+
 - **Typ**: String (ISO 8601)
 - **Przykład**: `2025-12-31T23:59:59Z`
 - **Opis**: Data i czas docelowy, do którego odliczamy
 
 ##### `bg` (opcjonalny)
+
 - **Typ**: String (hex bez #)
 - **Domyślna wartość**: `ffffff`
 - **Przykład**: `000000`, `ff0000`
 - **Opis**: Kolor tła w formacie hex
 
 ##### `color` (opcjonalny)
+
 - **Typ**: String (hex bez #)
 - **Domyślna wartość**: `000000`
 - **Przykład**: `ffffff`, `00ff00`
 - **Opis**: Kolor głównego tekstu (liczby)
 
 ##### `labelColor` (opcjonalny)
+
 - **Typ**: String (hex bez #)
 - **Domyślna wartość**: `666666`
 - **Przykład**: `999999`, `cccccc`
 - **Opis**: Kolor etykiet (DNI, GODZINY, MINUTY, SEKUNDY)
 
 ##### `scale` (opcjonalny)
+
 - **Typ**: Number (float)
 - **Domyślna wartość**: `1.0`
 - **Zakres**: `0.1` - `5.0`
@@ -397,12 +406,14 @@ Generuje animowany GIF z odliczaniem czasu wstecz.
 - **Opis**: Mnożnik rozmiaru obrazu
 
 ##### `transparent` (opcjonalny)
+
 - **Typ**: String/Boolean
 - **Domyślna wartość**: `false`
 - **Przykład**: `true`, `1`, `false`, `0`
 - **Opis**: Czy tło ma być przezroczyste
 
 ##### `sig` (warunkowo wymagany)
+
 - **Typ**: String (hex)
 - **Wymagany**: Tylko gdy `SECRET_KEY` jest ustawiony
 - **Opis**: Podpis HMAC-SHA256 dla weryfikacji autentyczności
@@ -410,22 +421,24 @@ Generuje animowany GIF z odliczaniem czasu wstecz.
 #### Odpowiedzi
 
 ##### Sukces (200 OK)
+
 - **Content-Type**: `image/gif`
 - **Body**: Plik GIF z animacją
 - **Cache-Control**: `public, max-age=60`
 
 ##### Błędy
 
-| Kod | Opis |
-|-----|------|
-| `400` | Brak wymaganego parametru `end` |
+| Kod   | Opis                                                                 |
+| ----- | -------------------------------------------------------------------- |
+| `400` | Brak wymaganego parametru `end`                                      |
 | `403` | Nieprawidłowy lub brakujący podpis (gdy `SECRET_KEY` jest ustawiony) |
-| `404` | Nieprawidłowa ścieżka (tylko `/timer` jest obsługiwane) |
-| `500` | Błąd serwera podczas generowania GIF-a |
+| `404` | Nieprawidłowa ścieżka (tylko `/timer` jest obsługiwane)              |
+| `500` | Błąd serwera podczas generowania GIF-a                               |
 
 #### Przykłady odpowiedzi
 
 **Sukces:**
+
 ```
 HTTP/1.1 200 OK
 Content-Type: image/gif
@@ -435,6 +448,7 @@ Cache-Control: public, max-age=60
 ```
 
 **Błąd - brak parametru:**
+
 ```
 HTTP/1.1 400 Bad Request
 
@@ -442,6 +456,7 @@ Missing "end" param
 ```
 
 **Błąd - nieprawidłowy podpis:**
+
 ```
 HTTP/1.1 403 Forbidden
 
@@ -453,21 +468,25 @@ Invalid signature
 ### Podstawowe przykłady
 
 #### 1. Prosty timer
+
 ```bash
 curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z" -o timer.gif
 ```
 
 #### 2. Timer z niestandardowymi kolorami
+
 ```bash
 curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z&bg=000000&color=00ff00&labelColor=888888" -o timer-green.gif
 ```
 
 #### 3. Timer w większym rozmiarze
+
 ```bash
 curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z&scale=2.0" -o timer-large.gif
 ```
 
 #### 4. Timer z przezroczystym tłem
+
 ```bash
 curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z&bg=ffffff&transparent=true" -o timer-transparent.gif
 ```
@@ -475,11 +494,13 @@ curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z&bg=ffffff&t
 ### Użycie z zabezpieczeniem
 
 #### Krok 1: Wygeneruj podpis
+
 ```bash
 node generate-signature.js "end=2025-12-31T23:59:59Z&bg=000000&color=ffffff&scale=1.5"
 ```
 
 **Wynik:**
+
 ```
 Parameters: bg=000000&color=ffffff&end=2025-12-31T23:59:59Z&scale=1.5
 Signature: a1b2c3d4e5f6...
@@ -489,6 +510,7 @@ Full URL:
 ```
 
 #### Krok 2: Użyj wygenerowanego URL
+
 ```bash
 curl "https://your-worker.workers.dev/timer?end=2025-12-31T23:59:59Z&bg=000000&color=ffffff&scale=1.5&sig=a1b2c3d4e5f6..." -o timer.gif
 ```
@@ -517,17 +539,17 @@ document.body.appendChild(img);
 
 // Z zabezpieczeniem (wymaga funkcji generującej podpis)
 async function generateTimerUrl(params) {
-  const signature = await generateSignature(params, 'your-secret-key');
-  const queryString = new URLSearchParams({...params, sig: signature}).toString();
-  return `https://your-worker.workers.dev/timer?${queryString}`;
+	const signature = await generateSignature(params, 'your-secret-key');
+	const queryString = new URLSearchParams({ ...params, sig: signature }).toString();
+	return `https://your-worker.workers.dev/timer?${queryString}`;
 }
 
 // Użycie
 const url = await generateTimerUrl({
-  end: '2025-12-31T23:59:59Z',
-  bg: '000000',
-  color: 'ffffff',
-  scale: '1.5'
+	end: '2025-12-31T23:59:59Z',
+	bg: '000000',
+	color: 'ffffff',
+	scale: '1.5',
 });
 ```
 
@@ -538,10 +560,10 @@ const url = await generateTimerUrl({
 Edytuj stałe w `src/index.ts`:
 
 ```typescript
-const IMAGE_WIDTH = 500;        // Zmień domyślną szerokość
-const IMAGE_HEIGHT = 120;       // Zmień domyślną wysokość
+const IMAGE_WIDTH = 500; // Zmień domyślną szerokość
+const IMAGE_HEIGHT = 120; // Zmień domyślną wysokość
 const FRAMES_TO_GENERATE = 120; // Zmień liczbę klatek
-const CACHE_TTL = 60;           // Zmień czas życia cache
+const CACHE_TTL = 60; // Zmień czas życia cache
 ```
 
 ### Zmiana czcionki
@@ -550,9 +572,9 @@ Aby użyć innej czcionki, zmodyfikuj funkcję `loadFont()` w `src/index.ts`:
 
 ```typescript
 async function loadFont(): Promise<ArrayBuffer> {
-  // Zmień URL na inną czcionkę TTF
-  const fontUrl = 'https://cdn.jsdelivr.net/gh/googlefonts/inter@main/fonts/ttf/Inter-Bold.ttf';
-  // ... reszta kodu
+	// Zmień URL na inną czcionkę TTF
+	const fontUrl = 'https://cdn.jsdelivr.net/gh/googlefonts/inter@main/fonts/ttf/Inter-Bold.ttf';
+	// ... reszta kodu
 }
 ```
 
@@ -603,16 +625,17 @@ Dodaj `console.log()` w odpowiednich miejscach w `src/index.ts`:
 ```typescript
 // Przykład: logowanie parametrów
 console.log('Request params:', {
-  end: endTimeParam,
-  bg: bgHex,
-  color: textHex,
-  scale: scale
+	end: endTimeParam,
+	bg: bgHex,
+	color: textHex,
+	scale: scale,
 });
 ```
 
 ### Sprawdzanie cache
 
 Cache jest automatycznie logowane:
+
 ```
 Cache Hit
 ```
@@ -620,6 +643,7 @@ Cache Hit
 ### Weryfikacja podpisu
 
 Jeśli weryfikacja podpisu nie działa, sprawdź:
+
 1. Czy `SECRET_KEY` jest ustawiony w środowisku
 2. Czy parametry są w tej samej kolejności (skrypt automatycznie je sortuje)
 3. Czy nie ma dodatkowych spacji lub znaków specjalnych w parametrach
@@ -649,6 +673,7 @@ Jeśli weryfikacja podpisu nie działa, sprawdź:
 ## 🔄 Changelog
 
 ### v1.0.0
+
 - ✅ Podstawowa funkcjonalność generowania timer GIF-ów
 - ✅ Obsługa kolorów, skalowania i przezroczystości
 - ✅ Mechanizm weryfikacji podpisu HMAC-SHA256
@@ -656,4 +681,3 @@ Jeśli weryfikacja podpisu nie działa, sprawdź:
 - ✅ TypeScript z pełnym typowaniem
 - ✅ Obsługa antialiasing dla lepszej jakości czcionek
 - ✅ Skrypt pomocniczy do generowania podpisów
-

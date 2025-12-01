@@ -94,3 +94,4 @@ npm run deploy
 - Pełna dokumentacja: [README.md](./README.md)
 - Dokumentacja API: [API.md](./API.md)
 
+
