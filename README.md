@@ -6,6 +6,7 @@ Generator animowanych GIF-ów z odliczaniem czasu wstecz, działający na Cloudf
 
 - **[Quick Start Guide](./QUICKSTART.md)** - Szybki start w 5 minut
 - **[API Documentation](./API.md)** - Szczegółowa dokumentacja API
+- **[CPU Optimization Guide](./OPTIMIZATION.md)** - Przewodnik optymalizacji wykorzystania CPU
 - **[README](./README.md)** - Pełna dokumentacja projektu (ten plik)
 
 ## 🚀 Funkcje
@@ -103,6 +104,18 @@ GET /timer
 
 ```
 /timer?end=2025-12-31T23:59:59Z&bg=ffffff&transparent=true
+```
+
+#### Z optymalizacją CPU (mniej klatek, niższe DPI)
+
+```
+/timer?end=2025-12-31T23:59:59Z&frames=60&dpi=72&interval=2
+```
+
+#### Maksymalna optymalizacja CPU
+
+```
+/timer?end=2025-12-31T23:59:59Z&frames=30&dpi=72&interval=5
 ```
 
 #### Z zabezpieczeniem (gdy SECRET_KEY jest ustawiony)
@@ -283,11 +296,16 @@ curl "http://localhost:8787/timer?end=2025-12-31T23:59:59Z&bg=000000&color=fffff
 W pliku `src/index.ts`:
 
 ```typescript
-const IMAGE_WIDTH = 500; // Domyślna szerokość obrazu
-const IMAGE_HEIGHT = 120; // Domyślna wysokość obrazu
-const FRAMES_TO_GENERATE = 120; // Liczba klatek (sekund) do wygenerowania
-const CACHE_TTL = 60; // Czas życia cache w sekundach
+const IMAGE_WIDTH = 500;        // Domyślna szerokość obrazu
+const IMAGE_HEIGHT = 120;       // Domyślna wysokość obrazu
+const FRAMES_TO_GENERATE = 120; // Domyślna liczba klatek
+const CACHE_TTL = 60;           // Czas życia cache w sekundach
+const DEFAULT_DPI = 96;         // Domyślne DPI (niższe = szybsze)
+const MAX_FRAMES = 300;         // Maksymalna liczba klatek (zapobiega nadużyciom)
+const MIN_FRAMES = 10;           // Minimalna liczba klatek
 ```
+
+**Uwaga:** Domyślne wartości są zoptymalizowane pod kątem wydajności CPU. Możesz je zmienić, ale pamiętaj o limitach Cloudflare Workers (50ms CPU time na żądanie).
 
 ### Etykiety czasowe
 
@@ -411,6 +429,30 @@ Generuje animowany GIF z odliczaniem czasu wstecz.
 - **Domyślna wartość**: `false`
 - **Przykład**: `true`, `1`, `false`, `0`
 - **Opis**: Czy tło ma być przezroczyste
+
+##### `frames` (opcjonalny)
+
+- **Typ**: Number (integer)
+- **Domyślna wartość**: `120`
+- **Zakres**: `10` - `300`
+- **Przykład**: `60`, `120`, `240`
+- **Opis**: Liczba klatek do wygenerowania. Mniej klatek = mniejsze zużycie CPU
+
+##### `interval` (opcjonalny)
+
+- **Typ**: Number (integer)
+- **Domyślna wartość**: `1`
+- **Zakres**: `1` - `60`
+- **Przykład**: `1`, `2`, `5`
+- **Opis**: Generuj klatkę co N sekund. `interval=2` oznacza klatkę co 2 sekundy (mniej klatek = mniejsze zużycie CPU)
+
+##### `dpi` (opcjonalny)
+
+- **Typ**: Number (integer)
+- **Domyślna wartość**: `96` (auto-adjustuje się dla scale < 1.0)
+- **Zakres**: `72` - `300`
+- **Przykład**: `72`, `96`, `144`
+- **Opis**: Rozdzielczość renderowania. Niższe DPI = szybsze generowanie, wyższe DPI = lepsza jakość
 
 ##### `sig` (warunkowo wymagany)
 
@@ -656,6 +698,10 @@ Jeśli weryfikacja podpisu nie działa, sprawdź:
 2. **Cache GIF-ów** - Wygenerowane GIF-y są cache'owane na 60 sekund
 3. **Mała paleta kolorów** - Używa tylko niezbędnych kolorów + kolory pośrednie dla antialiasing
 4. **Prosta kwantyzacja** - Szybka kwantyzacja kolorów zamiast pełnego algorytmu
+5. **Kontrola liczby klatek** - Parametr `frames` pozwala zmniejszyć liczbę generowanych klatek
+6. **Interwał generowania** - Parametr `interval` pozwala generować klatki co N sekund zamiast co sekundę
+7. **Dynamiczne DPI** - Domyślnie niższe DPI (96 zamiast 144) dla lepszej wydajności CPU
+8. **Auto-adjust DPI** - Dla scale < 1.0 automatycznie zmniejsza DPI proporcjonalnie
 
 ### Limity Cloudflare Workers
 
@@ -666,9 +712,22 @@ Jeśli weryfikacja podpisu nie działa, sprawdź:
 
 ### Rekomendacje
 
-- Dla większej liczby klatek (>120), rozważ zmniejszenie rozdzielczości lub użycie większego cache
-- Użyj `scale` zamiast generowania większych obrazów od razu
-- Cache'owanie działa najlepiej dla popularnych kombinacji parametrów
+- **Dla lepszej wydajności CPU:**
+  - Użyj `frames=60` zamiast domyślnych 120 klatek
+  - Użyj `interval=2` lub `interval=5` dla dłuższych timerów
+  - Użyj `dpi=72` dla szybkiego generowania (kosztem jakości)
+  - Kombinacja: `frames=30&interval=5&dpi=72` dla maksymalnej wydajności
+
+- **Dla lepszej jakości:**
+  - Użyj `dpi=144` lub `dpi=200` dla lepszej jakości czcionek
+  - Użyj `interval=1` dla płynniejszej animacji
+  - Użyj większej liczby klatek dla dłuższych timerów
+
+- **Ogólne:**
+  - Dla większej liczby klatek (>120), rozważ zmniejszenie rozdzielczości lub użycie większego cache
+  - Użyj `scale` zamiast generowania większych obrazów od razu
+  - Cache'owanie działa najlepiej dla popularnych kombinacji parametrów
+  - Mniejsze scale automatycznie zmniejsza DPI dla lepszej wydajności
 
 ## 🔄 Changelog
 

@@ -18,6 +18,10 @@ import satori from 'satori';
 interface Env {
 	// Secret key for signature verification
 	SECRET_KEY?: string;
+	// Assets binding for static files
+	ASSETS?: {
+		fetch: (request: Request) => Promise<Response>;
+	};
 }
 
 let wasmInitialized = false;
@@ -25,8 +29,11 @@ let wasmInitialized = false;
 // CONFIGURATION
 const IMAGE_WIDTH = 500;
 const IMAGE_HEIGHT = 120;
-const FRAMES_TO_GENERATE = 120; // Number of seconds to animate
+const FRAMES_TO_GENERATE = 60; // Total frames to generate by default (was 120)
 const CACHE_TTL = 60; // Seconds
+const DEFAULT_DPI = 96; // Lower DPI for better CPU performance (was 144)
+const MAX_FRAMES = 300; // Maximum frames to prevent abuse
+const MIN_FRAMES = 10; // Minimum frames
 
 interface Styles {
 	bg: string;
@@ -130,13 +137,33 @@ const handler: ExportedHandler<Env> = {
 			const imageWidth = Math.round(IMAGE_WIDTH * scale);
 			const imageHeight = Math.round(IMAGE_HEIGHT * scale);
 
+			// Parse frames count (default FRAMES_TO_GENERATE, min MIN_FRAMES, max MAX_FRAMES)
+			const framesParam = url.searchParams.get('frames');
+			const framesToGenerate = framesParam
+				? Math.max(MIN_FRAMES, Math.min(MAX_FRAMES, parseInt(framesParam) || FRAMES_TO_GENERATE))
+				: FRAMES_TO_GENERATE;
+
+			// Parse interval (generate every N seconds, default 1)
+			const intervalParam = url.searchParams.get('interval');
+			const interval = intervalParam ? Math.max(1, parseInt(intervalParam) || 1) : 1;
+
+			// Parse DPI (default DEFAULT_DPI, can be adjusted for quality vs performance)
+			const dpiParam = url.searchParams.get('dpi');
+			let dpi = dpiParam ? Math.max(72, Math.min(300, parseInt(dpiParam) || DEFAULT_DPI)) : DEFAULT_DPI;
+
+			// Auto-adjust DPI based on scale for better CPU performance
+			// Smaller scales don't need as high DPI
+			if (!dpiParam && scale < 1.0) {
+				dpi = Math.max(72, Math.round(DEFAULT_DPI * scale));
+			}
+
 			const styles = {
 				bg: '#' + bgHex,
 				text: '#' + textHex,
 				label: '#' + labelHex,
 			};
 
-			const fontData = await loadFont();
+			const fontData = await loadFont(env);
 
 			// Verify font was loaded
 			if (!fontData || fontData.byteLength === 0) {
@@ -188,10 +215,11 @@ const handler: ExportedHandler<Env> = {
 			const serverNow = Date.now();
 			const initialRemaining = Math.max(0, targetDate - serverNow);
 
-			// Generate frames counting down (each frame shows 1 second less)
-			for (let i = 0; i < FRAMES_TO_GENERATE; i++) {
-				// Count down: frame 0 = full time, frame 1 = full time - 1s, etc.
-				const remaining = Math.max(0, initialRemaining - i * 1000);
+			// Generate frames counting down
+			// With interval > 1, we generate fewer frames (e.g., interval=2 means every 2 seconds)
+			for (let i = 0; i < framesToGenerate; i++) {
+				// Count down: frame 0 = full time, frame 1 = full time - interval seconds, etc.
+				const remaining = Math.max(0, initialRemaining - i * interval * 1000);
 
 				// Calculate breakdown
 				const d = Math.floor(remaining / (1000 * 60 * 60 * 24));
@@ -210,14 +238,13 @@ const handler: ExportedHandler<Env> = {
 				});
 
 				// Resvg: SVG -> RGBA Raw Buffer
-				// Enable better rendering quality for antialiasing
+				// DPI is configurable for CPU vs quality tradeoff
 				const resvg = new Resvg(svg, {
 					fitTo: { mode: 'width', value: imageWidth },
 					font: {
 						loadSystemFonts: false,
 					},
-					// Increase resolution for better quality (render at 2x, then scale down)
-					dpi: 144, // Higher DPI for better antialiasing
+					dpi: dpi, // Configurable DPI (lower = faster, higher = better quality)
 				});
 				const image = resvg.render();
 				const rgbaData = image.pixels; // Uint8Array of RGBA
@@ -228,8 +255,8 @@ const handler: ExportedHandler<Env> = {
 				const indexData = prequantize(rgbaData, palette);
 
 				// Add frame to GIF
-				// gifenc delay is in milliseconds: 1000ms = 1 second
-				const frameDelay = 1000; // 1 second per frame
+				// Delay is based on interval (e.g., interval=2 means 2 seconds per frame)
+				const frameDelay = interval * 1000; // milliseconds
 				gif.writeFrame(indexData, imageWidth, imageHeight, {
 					palette: palette,
 					delay: frameDelay,
@@ -271,29 +298,45 @@ function prequantize(rgba: Uint8Array, palette: number[][]): Uint8Array {
 	const length = rgba.length / 4;
 	const indexData = new Uint8Array(length);
 
+	// Small cache for the last processed pixel (very effective for uniform backgrounds)
+	let lastR = -1, lastG = -1, lastB = -1, lastIndex = 0;
+
 	for (let i = 0; i < length; i++) {
 		const r = rgba[i * 4];
 		const g = rgba[i * 4 + 1];
 		const b = rgba[i * 4 + 2];
 
-		let minDist = Infinity;
+		// If same as previous pixel, use cached index
+		if (r === lastR && g === lastG && b === lastB) {
+			indexData[i] = lastIndex;
+			continue;
+		}
+
+		let minDistSq = Infinity;
 		let bestIndex = 0;
 
-		// Check against all palette colors
+		// Use squared distance to avoid expensive Math.sqrt calls
 		for (let p = 0; p < palette.length; p++) {
 			const color = palette[p];
-			const pr = color[0];
-			const pg = color[1];
-			const pb = color[2];
+			const dr = r - color[0];
+			const dg = g - color[1];
+			const db = b - color[2];
 
-			const dist = Math.sqrt((r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2);
+			const distSq = dr * dr + dg * dg + db * db;
 
-			if (dist < minDist) {
-				minDist = dist;
+			if (distSq < minDistSq) {
+				minDistSq = distSq;
 				bestIndex = p;
+				// Exact match found
+				if (distSq === 0) break;
 			}
 		}
+
 		indexData[i] = bestIndex;
+		lastR = r;
+		lastG = g;
+		lastB = b;
+		lastIndex = bestIndex;
 	}
 	return indexData;
 }
@@ -306,12 +349,46 @@ function hexToRgb(hex: string): [number, number, number] {
 	return [r, g, b];
 }
 
-async function loadFont(): Promise<ArrayBuffer> {
+async function loadFont(env: Env): Promise<ArrayBuffer> {
 	// Cache font in global variable to avoid reloading on every request
 	if ((globalThis as any).cachedFontData) {
 		return (globalThis as any).cachedFontData;
 	}
 
+	// Try to load from local assets first (if Assets API is available)
+	if (env.ASSETS) {
+		try {
+			// Assets API: create a request for the font file
+			// The path is relative to the assets directory root
+			const fontRequest = new Request('http://localhost/fonts/Roboto-Bold.ttf');
+			const fontResponse = await env.ASSETS.fetch(fontRequest);
+
+			if (fontResponse.ok) {
+				const arrayBuffer = await fontResponse.arrayBuffer();
+
+				// Verify it's a valid font file
+				if (arrayBuffer.byteLength >= 4) {
+					const view = new DataView(arrayBuffer);
+					const signature = view.getUint32(0, false);
+					const isValidFont =
+						signature === 0x4f54544f || // 'OTTO' for OpenType with CFF
+						signature === 0x00010000 || // TrueType
+						signature === 0x74727565; // 'true' for some OpenType formats
+
+					if (isValidFont) {
+						// Cache the font data
+						(globalThis as any).cachedFontData = arrayBuffer;
+						return arrayBuffer;
+					}
+				}
+			}
+		} catch (error) {
+			// Fall through to remote sources if local load fails
+			console.error('Failed to load font from local assets:', error);
+		}
+	}
+
+	// Fallback to remote sources if local assets are not available
 	// Try multiple reliable sources for Roboto Bold TTF
 	// Note: satori requires TTF/OTF format, not WOFF2
 	const fontUrls = [

@@ -32,6 +32,9 @@ Generuje animowany GIF z odliczaniem czasu wstecz.
 | `labelColor`  | string  | ❌ No          | `666666` | Label color (hex without #)                           |
 | `scale`       | number  | ❌ No          | `1.0`    | Image scale multiplier (0.1-5.0)                      |
 | `transparent` | boolean | ❌ No          | `false`  | Transparent background                                |
+| `frames`      | number  | ❌ No          | `120`    | Number of frames to generate (10-300). Lower = less CPU usage |
+| `interval`    | number  | ❌ No          | `1`      | Generate frame every N seconds (1-60). Higher = less CPU usage |
+| `dpi`         | number  | ❌ No          | `96`     | Rendering resolution (72-300). Lower = faster, higher = better quality |
 | `sig`         | string  | ⚠️ Conditional | -        | HMAC-SHA256 signature (required if SECRET_KEY is set) |
 
 #### Response
@@ -76,6 +79,18 @@ GET /timer?end=2025-12-31T23:59:59Z&scale=2.0
 
 ```
 GET /timer?end=2025-12-31T23:59:59Z&bg=ffffff&transparent=true
+```
+
+**With CPU Optimization (fewer frames, lower DPI):**
+
+```
+GET /timer?end=2025-12-31T23:59:59Z&frames=60&dpi=72&interval=2
+```
+
+**Maximum CPU Optimization:**
+
+```
+GET /timer?end=2025-12-31T23:59:59Z&frames=30&dpi=72&interval=5
 ```
 
 **With Signature (when SECRET_KEY is set):**
@@ -220,4 +235,5 @@ Missing "end" param
 ## Support
 
 For issues or questions, please open an issue in the repository.
+
 
