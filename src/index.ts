@@ -55,6 +55,10 @@ interface MarkupElement {
 	};
 }
 
+function isValidHex(hex: string): boolean {
+    return /^[0-9a-fA-F]{6}$/.test(hex);
+}
+
 const handler: ExportedHandler<Env> = {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
@@ -124,9 +128,15 @@ const handler: ExportedHandler<Env> = {
 			if (!endTimeParam) return new Response('Missing "end" param', { status: 400 });
 
 			const targetDate = new Date(endTimeParam).getTime();
-
+			if (isNaN(targetDate)) {
+				return new Response('Invalid date format for "end" parameter', { status: 400 });
+			}
+			
 			// Parse Colors (Hex without #)
 			const bgHex = url.searchParams.get('bg') || 'ffffff';
+			if (!isValidHex(bgHex)) {
+				return new Response('Invalid bg color format', { status: 400 });
+			}
 			const textHex = url.searchParams.get('color') || '000000';
 			const labelHex = url.searchParams.get('labelColor') || '666666';
 			// Check if transparent background is requested

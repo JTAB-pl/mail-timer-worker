@@ -10,7 +10,11 @@
 const crypto = require('crypto');
 
 // Get secret key from environment or use default for testing
-const SECRET_KEY = process.env.SECRET_KEY || 'change-this-secret-key';
+const SECRET_KEY = process.env.SECRET_KEY;
+if (!SECRET_KEY) {
+    console.error('ERROR: SECRET_KEY environment variable is required');
+    process.exit(1);
+}
 
 // Get parameters from command line
 const paramsString = process.argv[2] || '';
