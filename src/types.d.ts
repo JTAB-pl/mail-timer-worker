@@ -29,7 +29,7 @@ declare namespace NodeJS {
 	}
 }
 
-declare var process: {
+declare const process: {
 	env: NodeJS.ProcessEnv;
 	version: string;
 	versions: Record<string, string>;

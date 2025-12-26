@@ -7,7 +7,7 @@
  * SECRET_KEY=your-secret-key node generate-signature.js "end=2025-12-31T23:59:59Z&bg=ffffff&color=000000"
  */
 
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 // Get secret key from environment or use default for testing
 const SECRET_KEY = process.env.SECRET_KEY;

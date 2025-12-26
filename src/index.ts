@@ -1,6 +1,6 @@
 // Polyfill for process (required by satori in Cloudflare Workers)
 if (typeof process === 'undefined') {
-	// @ts-ignore
+	// @ts-expect-error - globalThis.process polyfill for satori in Cloudflare Workers
 	globalThis.process = {
 		env: {},
 		version: '',
@@ -35,16 +35,15 @@ const DEFAULT_DPI = 96; // Lower DPI for better CPU performance (was 144)
 const MAX_FRAMES = 300; // Maximum frames to prevent abuse
 const MIN_FRAMES = 10; // Minimum frames
 
+// Extend globalThis with cached font data
+declare global {
+	var cachedFontData: ArrayBuffer | undefined;
+}
+
 interface Styles {
 	bg: string;
 	text: string;
 	label: string;
-}
-
-interface TimeBlockProps {
-	value: number;
-	label: string;
-	styles: Styles;
 }
 
 interface MarkupElement {
@@ -56,7 +55,7 @@ interface MarkupElement {
 }
 
 function isValidHex(hex: string): boolean {
-    return /^[0-9a-fA-F]{6}$/.test(hex);
+	return /^[0-9a-fA-F]{6}$/.test(hex);
 }
 
 const handler: ExportedHandler<Env> = {
@@ -131,7 +130,7 @@ const handler: ExportedHandler<Env> = {
 			if (isNaN(targetDate)) {
 				return new Response('Invalid date format for "end" parameter', { status: 400 });
 			}
-			
+
 			// Parse Colors (Hex without #)
 			const bgHex = url.searchParams.get('bg') || 'ffffff';
 			if (!isValidHex(bgHex)) {
@@ -361,8 +360,8 @@ function hexToRgb(hex: string): [number, number, number] {
 
 async function loadFont(env: Env): Promise<ArrayBuffer> {
 	// Cache font in global variable to avoid reloading on every request
-	if ((globalThis as any).cachedFontData) {
-		return (globalThis as any).cachedFontData;
+	if (globalThis.cachedFontData) {
+		return globalThis.cachedFontData;
 	}
 
 	// Try to load from local assets first (if Assets API is available)
@@ -387,7 +386,7 @@ async function loadFont(env: Env): Promise<ArrayBuffer> {
 
 					if (isValidFont) {
 						// Cache the font data
-						(globalThis as any).cachedFontData = arrayBuffer;
+						globalThis.cachedFontData = arrayBuffer;
 						return arrayBuffer;
 					}
 				}
@@ -453,13 +452,13 @@ async function loadFont(env: Env): Promise<ArrayBuffer> {
 			if (!isValidFont) {
 				lastError = new Error(
 					`Invalid font file from ${fontUrl}: unsupported signature (0x${signature.toString(16)}). ` +
-						`Content-Type: ${contentType}, Size: ${arrayBuffer.byteLength} bytes`
+					`Content-Type: ${contentType}, Size: ${arrayBuffer.byteLength} bytes`
 				);
 				continue;
 			}
 
 			// Cache the font data
-			(globalThis as any).cachedFontData = arrayBuffer;
+			globalThis.cachedFontData = arrayBuffer;
 			return arrayBuffer;
 		} catch (error) {
 			lastError = error instanceof Error ? error : new Error(String(error));
@@ -470,7 +469,7 @@ async function loadFont(env: Env): Promise<ArrayBuffer> {
 	// If all URLs failed, throw a helpful error
 	throw new Error(
 		`Failed to load font from all sources. Last error: ${lastError?.message}. ` +
-			`Consider embedding a TTF font directly in the code as base64 for better reliability.`
+		`Consider embedding a TTF font directly in the code as base64 for better reliability.`
 	);
 }
 
