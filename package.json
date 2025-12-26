@@ -2,6 +2,7 @@
 	"name": "mail-timer-worker",
 	"version": "1.0.0",
 	"type": "module",
+	"license": "MIT",
 	"private": true,
 	"scripts": {
 		"deploy": "wrangler deploy",
