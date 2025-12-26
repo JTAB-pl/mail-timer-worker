@@ -2,7 +2,7 @@
 
 ## Overview
 
-Timer GIF Generator API pozwala na generowanie animowanych GIF-ów z odliczaniem czasu wstecz. API działa na Cloudflare Workers i zwraca animowane GIF-y pokazujące pozostały czas do określonej daty.
+The Timer GIF Generator API allows you to generate animated countdown GIFs. The API runs on Cloudflare Workers and returns animated GIFs showing the remaining time to a specific date.
 
 ## Base URL
 
@@ -12,13 +12,13 @@ https://your-worker.workers.dev
 
 ## Authentication
 
-API może być zabezpieczone za pomocą HMAC-SHA256 signature verification. Jeśli zmienna środowiskowa `SECRET_KEY` jest ustawiona, wszystkie żądania muszą zawierać poprawny parametr `sig`.
+The API can be secured using HMAC-SHA256 signature verification. If the `SECRET_KEY` environment variable is set, all requests must include a valid `sig` parameter.
 
 ## Endpoints
 
 ### GET /timer
 
-Generuje animowany GIF z odliczaniem czasu wstecz.
+Generates an animated countdown GIF.
 
 #### Request
 
@@ -235,5 +235,3 @@ Missing "end" param
 ## Support
 
 For issues or questions, please open an issue in the repository.
-
-

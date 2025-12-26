@@ -1,97 +1,95 @@
 # Quick Start Guide
 
-## Szybki start w 5 minut
+## Quick Start in 5 Minutes
 
-### 1. Instalacja
+### 1. Installation
 
 ```bash
 npm install
 ```
 
-### 2. Uruchomienie lokalnie
+### 2. Running Locally
 
 ```bash
 npm run dev
 ```
 
-Aplikacja będzie dostępna pod adresem `http://localhost:8787`
+The application will be available at `http://localhost:8787`
 
-### 3. Pierwsze żądanie
+### 3. First Request
 
-Otwórz w przeglądarce:
+Open in your browser:
 ```
 http://localhost:8787/timer?end=2025-12-31T23:59:59Z
 ```
 
-Powinieneś zobaczyć animowany GIF z odliczaniem czasu!
+You should see an animated GIF with the countdown!
 
-### 4. (Opcjonalnie) Zabezpieczenie
+### 4. (Optional) Security
 
-#### Lokalnie
+#### Locally
 
-Utwórz plik `.dev.vars`:
+Create a `.dev.vars` file:
 ```bash
-echo "SECRET_KEY=moj-sekretny-klucz" > .dev.vars
+echo "SECRET_KEY=my-secret-key" > .dev.vars
 ```
 
-#### Wygeneruj podpis
+#### Generate Signature
 
 ```bash
 node generate-signature.js "end=2025-12-31T23:59:59Z&bg=000000&color=ffffff"
 ```
 
-Użyj wygenerowanego URL z parametrem `sig`.
+Use the generated URL with the `sig` parameter.
 
 ### 5. Deployment
 
 ```bash
-# Ustaw sekretny klucz (opcjonalnie)
+# Set secret key (optional)
 wrangler secret put SECRET_KEY
 
-# Wdróż
+# Deploy
 npm run deploy
 ```
 
-## Przykłady użycia
+## Usage Examples
 
-### Podstawowy timer
+### Basic Timer
 ```
 /timer?end=2025-12-31T23:59:59Z
 ```
 
-### Timer z kolorami
+### Timer with Colors
 ```
 /timer?end=2025-12-31T23:59:59Z&bg=000000&color=00ff00
 ```
 
-### Timer 2x większy
+### Timer 2x Larger
 ```
 /timer?end=2025-12-31T23:59:59Z&scale=2.0
 ```
 
-### Timer z przezroczystym tłem
+### Timer with Transparent Background
 ```
 /timer?end=2025-12-31T23:59:59Z&bg=ffffff&transparent=true
 ```
 
 ## Troubleshooting
 
-**Problem**: Nie widzę obrazu
-- Sprawdź czy endpoint zwraca `200 OK`
-- Sprawdź czy data jest w przyszłości
-- Sprawdź logi w konsoli
+**Problem**: I don't see the image
+- Check if the endpoint returns `200 OK`
+- Check if the date is in the future
+- Check console logs
 
-**Problem**: Błąd "Invalid signature"
-- Upewnij się, że używasz tego samego `SECRET_KEY`
-- Użyj skryptu `generate-signature.js` do generowania podpisu
+**Problem**: "Invalid signature" error
+- Make sure you use the same `SECRET_KEY`
+- Use the `generate-signature.js` script to generate the signature
 
-**Problem**: Czarny prostokąt
-- Sprawdź czy czcionka się ładuje (sprawdź logi)
-- Spróbuj z innymi kolorami
+**Problem**: Black rectangle
+- Check if the font loads (check logs)
+- Try different colors
 
-## Więcej informacji
+## More Information
 
-- Pełna dokumentacja: [README.md](./README.pl.md)
-- Dokumentacja API: [API.md](./API.md)
-
-
+- Full Documentation: [README.md](./README.md)
+- API Documentation: [API.md](./API.md)

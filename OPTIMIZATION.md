@@ -1,229 +1,228 @@
 # CPU Optimization Guide
 
-## Przegląd
+## Overview
 
-Cloudflare Workers mają limit **50ms CPU time** na żądanie w darmowym planie. Generowanie animowanych GIF-ów może być kosztowne pod względem CPU, szczególnie przy dużej liczbie klatek i wysokiej rozdzielczości.
+Cloudflare Workers have a limit of **50ms CPU time** per request on the free plan. Generating animated GIFs can be CPU-intensive, especially with a high number of frames and high resolution.
 
-## Strategie optymalizacji
+## Optimization Strategies
 
-### 1. Zmniejszenie liczby klatek (`frames`)
+### 1. Reduce Frame Count (`frames`)
 
-**Parametr:** `frames`  
-**Domyślna wartość:** `120`  
-**Zakres:** `10` - `300`
+**Parameter:** `frames`  
+**Default Value:** `120`  
+**Range:** `10` - `300`
 
-Mniej klatek = mniej renderowania = mniejsze zużycie CPU.
+Fewer frames = less rendering = lower CPU usage.
 
-**Przykłady:**
+**Examples:**
 
 ```bash
-# Domyślnie: 120 klatek
+# Default: 120 frames
 /timer?end=2025-12-31T23:59:59Z
 
-# Optymalizacja: 60 klatek (50% mniej CPU)
+# Optimization: 60 frames (50% less CPU)
 /timer?end=2025-12-31T23:59:59Z&frames=60
 
-# Maksymalna optymalizacja: 30 klatek (75% mniej CPU)
+# Maximum Optimization: 30 frames (75% less CPU)
 /timer?end=2025-12-31T23:59:59Z&frames=30
 ```
 
-**Rekomendacja:** 
-- Dla krótkich timerów (< 2 minuty): `frames=30-60`
-- Dla średnich timerów (2-10 minut): `frames=60-120`
-- Dla długich timerów (> 10 minut): `frames=120-240`
+**Recommendation:** 
+- For short timers (< 2 minutes): `frames=30-60`
+- For medium timers (2-10 minutes): `frames=60-120`
+- For long timers (> 10 minutes): `frames=120-240`
 
-### 2. Zwiększenie interwału (`interval`)
+### 2. Increase Interval (`interval`)
 
-**Parametr:** `interval`  
-**Domyślna wartość:** `1` (co sekundę)  
-**Zakres:** `1` - `60`
+**Parameter:** `interval`  
+**Default Value:** `1` (every second)  
+**Range:** `1` - `60`
 
-Generowanie klatek co N sekund zamiast co sekundę znacząco zmniejsza liczbę operacji renderowania.
+Generating frames every N seconds instead of every second significantly reduces the number of rendering operations.
 
-**Przykłady:**
+**Examples:**
 
 ```bash
-# Domyślnie: klatka co sekundę (120 klatek = 120 sekund)
+# Default: frame every second (120 frames = 120 seconds)
 /timer?end=2025-12-31T23:59:59Z
 
-# Optymalizacja: klatka co 2 sekundy (60 klatek = 120 sekund)
+# Optimization: frame every 2 seconds (60 frames = 120 seconds)
 /timer?end=2025-12-31T23:59:59Z&interval=2
 
-# Maksymalna optymalizacja: klatka co 5 sekund (24 klatki = 120 sekund)
+# Maximum Optimization: frame every 5 seconds (24 frames = 120 seconds)
 /timer?end=2025-12-31T23:59:59Z&interval=5
 ```
 
-**Rekomendacja:**
-- Dla szybkich timerów (< 1 minuta): `interval=1`
-- Dla średnich timerów (1-5 minut): `interval=2-3`
-- Dla długich timerów (> 5 minut): `interval=5-10`
+**Recommendation:**
+- For fast timers (< 1 minute): `interval=1`
+- For medium timers (1-5 minutes): `interval=2-3`
+- For long timers (> 5 minutes): `interval=5-10`
 
-### 3. Zmniejszenie DPI (`dpi`)
+### 3. Reduce DPI (`dpi`)
 
-**Parametr:** `dpi`  
-**Domyślna wartość:** `96` (auto-adjustuje się dla scale < 1.0)  
-**Zakres:** `72` - `300`
+**Parameter:** `dpi`  
+**Default Value:** `96` (auto-adjusts for scale < 1.0)  
+**Range:** `72` - `300`
 
-Niższe DPI = szybsze renderowanie, ale niższa jakość czcionek.
+Lower DPI = faster rendering, but lower font quality.
 
-**Przykłady:**
+**Examples:**
 
 ```bash
-# Domyślnie: DPI 96
+# Default: DPI 96
 /timer?end=2025-12-31T23:59:59Z
 
-# Optymalizacja: DPI 72 (szybsze, ale niższa jakość)
+# Optimization: DPI 72 (faster, but lower quality)
 /timer?end=2025-12-31T23:59:59Z&dpi=72
 
-# Wysoka jakość: DPI 144 (wolniejsze, ale lepsza jakość)
+# High Quality: DPI 144 (slower, but better quality)
 /timer?end=2025-12-31T23:59:59Z&dpi=144
 ```
 
-**Rekomendacja:**
-- Dla szybkiego generowania: `dpi=72`
-- Dla balansu: `dpi=96` (domyślne)
-- Dla wysokiej jakości: `dpi=144-200`
+**Recommendation:**
+- For fast generation: `dpi=72`
+- For balance: `dpi=96` (default)
+- For high quality: `dpi=144-200`
 
-### 4. Zmniejszenie skali (`scale`)
+### 4. Reduce Scale (`scale`)
 
-**Parametr:** `scale`  
-**Domyślna wartość:** `1.0`  
-**Zakres:** `0.1` - `5.0`
+**Parameter:** `scale`  
+**Default Value:** `1.0`  
+**Range:** `0.1` - `5.0`
 
-Mniejsze obrazy = szybsze renderowanie. Dla `scale < 1.0`, DPI jest automatycznie zmniejszane proporcjonalnie.
+Smaller images = faster rendering. For `scale < 1.0`, DPI is automatically reduced proportionally.
 
-**Przykłady:**
+**Examples:**
 
 ```bash
-# Domyślnie: 500x120px
+# Default: 500x120px
 /timer?end=2025-12-31T23:59:59Z
 
-# Optymalizacja: 250x60px (4x mniej pikseli)
+# Optimization: 250x60px (4x fewer pixels)
 /timer?end=2025-12-31T23:59:59Z&scale=0.5
 
-# Bardzo małe: 100x24px (25x mniej pikseli)
+# Very Small: 100x24px (25x fewer pixels)
 /timer?end=2025-12-31T23:59:59Z&scale=0.2
 ```
 
-**Rekomendacja:**
-- Dla oszczędności CPU: `scale=0.5-0.7`
-- Dla standardowego użycia: `scale=1.0`
-- Dla wysokiej jakości: `scale=1.5-2.0`
+**Recommendation:**
+- For CPU savings: `scale=0.5-0.7`
+- For standard use: `scale=1.0`
+- For high quality: `scale=1.5-2.0`
 
-## Kombinacje optymalizacji
+## Optimization Combinations
 
-### Maksymalna wydajność CPU
+### Maximum CPU Performance
 
-Najszybsze generowanie przy akceptowalnej jakości:
+Fastest generation with acceptable quality:
 
 ```bash
 /timer?end=2025-12-31T23:59:59Z&frames=30&interval=5&dpi=72&scale=0.7
 ```
 
-**Szacowane zużycie CPU:** ~15-20ms (wolne od limitu 50ms)
+**Estimated CPU usage:** ~15-20ms (well under the 50ms limit)
 
-### Balans wydajność/jakość
+### Performance/Quality Balance
 
-Dobre połączenie szybkości i jakości:
+Good combination of speed and quality:
 
 ```bash
 /timer?end=2025-12-31T23:59:59Z&frames=60&interval=2&dpi=96&scale=1.0
 ```
 
-**Szacowane zużycie CPU:** ~25-35ms
+**Estimated CPU usage:** ~25-35ms
 
-### Wysoka jakość
+### High Quality
 
-Najlepsza jakość, ale wolniejsze:
+Best quality, but slower:
 
 ```bash
 /timer?end=2025-12-31T23:59:59Z&frames=120&interval=1&dpi=144&scale=1.5
 ```
 
-**Szacowane zużycie CPU:** ~40-50ms (blisko limitu)
+**Estimated CPU usage:** ~40-50ms (close to limit)
 
-## Metryki wydajności
+## Performance Metrics
 
-### Wpływ parametrów na CPU
+### CPU Impact of Parameters
 
-| Parametr | Zmiana | Wpływ na CPU | Wpływ na jakość |
-|----------|--------|--------------|-----------------|
-| `frames` | -50% | -50% | -10% (mniej płynna animacja) |
-| `interval` | x2 | -50% | -20% (mniej płynna animacja) |
-| `dpi` | -25% | -30% | -15% (gorsza jakość czcionek) |
-| `scale` | -50% | -75% | -30% (mniejszy obraz) |
+| Parameter | Change | CPU Impact | Quality Impact |
+|-----------|--------|------------|----------------|
+| `frames` | -50% | -50% | -10% (less smooth animation) |
+| `interval` | x2 | -50% | -20% (less smooth animation) |
+| `dpi` | -25% | -30% | -15% (worse font quality) |
+| `scale` | -50% | -75% | -30% (smaller image) |
 
-### Przykładowe scenariusze
+### Example Scenarios
 
-#### Scenariusz 1: Timer na 30 sekund
+#### Scenario 1: 30-Second Timer
 ```
-Parametry: frames=30, interval=1, dpi=96, scale=1.0
-Szacowane CPU: ~8-12ms ✅
-```
-
-#### Scenariusz 2: Timer na 2 minuty
-```
-Parametry: frames=60, interval=2, dpi=72, scale=0.8
-Szacowane CPU: ~15-20ms ✅
+Parameters: frames=30, interval=1, dpi=96, scale=1.0
+Estimated CPU: ~8-12ms ✅
 ```
 
-#### Scenariusz 3: Timer na 10 minut
+#### Scenario 2: 2-Minute Timer
 ```
-Parametry: frames=120, interval=5, dpi=96, scale=1.0
-Szacowane CPU: ~25-30ms ✅
-```
-
-#### Scenariusz 4: Timer na 1 godzinę (bez optymalizacji)
-```
-Parametry: frames=120, interval=1, dpi=144, scale=1.0
-Szacowane CPU: ~45-55ms ⚠️ (blisko limitu)
+Parameters: frames=60, interval=2, dpi=72, scale=0.8
+Estimated CPU: ~15-20ms ✅
 ```
 
-#### Scenariusz 5: Timer na 1 godzinę (z optymalizacją)
+#### Scenario 3: 10-Minute Timer
 ```
-Parametry: frames=60, interval=10, dpi=72, scale=0.8
-Szacowane CPU: ~18-25ms ✅
+Parameters: frames=120, interval=5, dpi=96, scale=1.0
+Estimated CPU: ~25-30ms ✅
 ```
 
-## Monitorowanie
+#### Scenario 4: 1-Hour Timer (No Optimization)
+```
+Parameters: frames=120, interval=1, dpi=144, scale=1.0
+Estimated CPU: ~45-55ms ⚠️ (close to limit)
+```
 
-### Sprawdzanie zużycia CPU
+#### Scenario 5: 1-Hour Timer (With Optimization)
+```
+Parameters: frames=60, interval=10, dpi=72, scale=0.8
+Estimated CPU: ~18-25ms ✅
+```
 
-W Cloudflare Dashboard możesz monitorować:
-- Średnie CPU time per request
-- Procent żądań przekraczających limit
+## Monitoring
+
+### Checking CPU Usage
+
+In the Cloudflare Dashboard, you can monitor:
+- Average CPU time per request
+- Percentage of requests exceeding the limit
 - Cache hit rate
 
-### Ostrzeżenia
+### Warnings
 
-Jeśli widzisz błędy `CPU time limit exceeded`:
-1. Zmniejsz `frames` o 50%
-2. Zwiększ `interval` do 2-5
-3. Zmniejsz `dpi` do 72
-4. Zmniejsz `scale` do 0.7-0.8
+If you see `CPU time limit exceeded` errors:
+1. Reduce `frames` by 50%
+2. Increase `interval` to 2-5
+3. Reduce `dpi` to 72
+4. Reduce `scale` to 0.7-0.8
 
 ## Best Practices
 
-1. **Używaj cache** - Cache działa najlepiej dla popularnych kombinacji parametrów
-2. **Testuj lokalnie** - Użyj `wrangler dev` do testowania przed deploymentem
-3. **Monitoruj metryki** - Sprawdzaj CPU time w Cloudflare Dashboard
-4. **Dostosuj do użycia** - Różne scenariusze wymagają różnych optymalizacji
-5. **Kompromis jakość/wydajność** - Znajdź balans odpowiedni dla Twojego przypadku użycia
+1. **Use Caching** - Cache works best for popular parameter combinations.
+2. **Test Locally** - Use `wrangler dev` to test before deployment.
+3. **Monitor Metrics** - Check CPU time in the Cloudflare Dashboard.
+4. **Adjust to Usage** - Different scenarios require different optimizations.
+5. **Quality/Performance Trade-off** - Find the right balance for your use case.
 
-## Przykłady użycia
+## Usage Examples
 
-### Embed w stronie (mały, szybki)
+### Embedded in Page (Small, Fast)
 ```html
 <img src="/timer?end=2025-12-31T23:59:59Z&frames=30&interval=2&dpi=72&scale=0.7" />
 ```
 
-### Banner (średni, balans)
+### Banner (Medium, Balanced)
 ```html
 <img src="/timer?end=2025-12-31T23:59:59Z&frames=60&interval=1&dpi=96&scale=1.0" />
 ```
 
-### Wysokiej jakości (duży, wolniejszy)
+### High Quality (Large, Slower)
 ```html
 <img src="/timer?end=2025-12-31T23:59:59Z&frames=120&interval=1&dpi=144&scale=1.5" />
 ```
-
